@@ -86,6 +86,7 @@ func dataSourceStackConfigYAMLRead(ctx context.Context, d *schema.ResourceData, 
 	result, _, _, err = func() ([]string, map[string]any, map[string]map[string]any, error) {
 		atmosMu.Lock()
 		defer atmosMu.Unlock()
+		defer applyCompatAtmosEdition("", "")()
 
 		cliConfig, err := cfg.InitCliConfig(atmosSchema.ConfigAndStacksInfo{}, true)
 		if err != nil {
@@ -107,6 +108,13 @@ func dataSourceStackConfigYAMLRead(ctx context.Context, d *schema.ResourceData, 
 	}()
 	if err != nil {
 		return diag.FromErr(err)
+	}
+
+	for i, stackConfig := range result {
+		result[i], err = flattenYAMLFunctionTags(stackConfig)
+		if err != nil {
+			return diag.FromErr(err)
+		}
 	}
 
 	err = d.Set("output", result)

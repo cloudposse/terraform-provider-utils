@@ -5,7 +5,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"gopkg.in/yaml.v3"
 
 	c "github.com/cloudposse/atmos/pkg/convert"
 	m "github.com/cloudposse/atmos/pkg/merge"
@@ -61,7 +60,7 @@ func dataSourceDeepMergeYAMLRead(ctx context.Context, d *schema.ResourceData, me
 	}
 
 	// Convert result to YAML
-	yamlResult, err := yaml.Marshal(merged)
+	yamlResult, err := marshalYAMLOutput(merged)
 	if err != nil {
 		return diag.FromErr(err)
 	}

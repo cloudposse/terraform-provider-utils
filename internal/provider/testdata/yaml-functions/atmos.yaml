@@ -1,0 +1,17 @@
+# Atmos CLI config for the provider's YAML function output tests.
+# The tests pass the base path explicitly, so `base_path` here is only a fallback.
+base_path: "."
+
+components:
+  terraform:
+    base_path: "components/terraform"
+
+stacks:
+  base_path: "stacks"
+  included_paths:
+    - "**/*"
+  name_pattern: "{stage}"
+
+logs:
+  file: "/dev/stderr"
+  level: Warning

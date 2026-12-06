@@ -1,0 +1,31 @@
+vars:
+  stage: dev
+
+components:
+  terraform:
+    vpc:
+      settings:
+        spacelift:
+          workspace_enabled: true
+      vars:
+        # Explicit YAML function tags.
+        env_value: !env TEST_PROVIDER_YAML_FUNCTION_VALUE
+        template_value: !template "{{ .stack }}"
+        # A quoted string that only looks like a YAML function.
+        quoted_value: "!terraform.output quoted string"
+
+    app:
+      settings:
+        spacelift:
+          workspace_enabled: true
+        # Deprecated; ignored because `dependencies.components` declares Terraform dependencies.
+        depends_on:
+          1:
+            component: legacy
+      dependencies:
+        components:
+          - name: vpc
+      vars:
+        vpc_id: !terraform.output vpc vpc_id
+        # A YAML function without an argument.
+        repo_root: !repo-root

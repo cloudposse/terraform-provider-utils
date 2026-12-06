@@ -1,0 +1,17 @@
+# No `edition` and no `templates` section: a typical existing project.
+# The tests pass the base path explicitly.
+base_path: ".."
+
+components:
+  terraform:
+    base_path: "components/terraform"
+
+stacks:
+  base_path: "stacks"
+  included_paths:
+    - "**/*"
+  name_pattern: "{stage}"
+
+logs:
+  file: "/dev/stderr"
+  level: Warning
