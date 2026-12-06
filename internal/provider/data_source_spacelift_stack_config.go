@@ -5,7 +5,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"gopkg.in/yaml.v3"
 
 	c "github.com/cloudposse/atmos/pkg/convert"
 	s "github.com/cloudposse/atmos/pkg/spacelift"
@@ -94,6 +93,7 @@ func dataSourceSpaceliftStackConfigRead(ctx context.Context, d *schema.ResourceD
 	}
 
 	atmosMu.Lock()
+	restoreEdition := applyCompatAtmosEdition("", "")
 	spaceliftStacks, err := s.CreateSpaceliftStacks(
 		stacksBasePath.(string),
 		"",
@@ -105,13 +105,14 @@ func dataSourceSpaceliftStackConfigRead(ctx context.Context, d *schema.ResourceD
 		processComponentDeps.(bool),
 		processImports.(bool),
 		stackConfigPathTemplate.(string))
+	restoreEdition()
 	atmosMu.Unlock()
 
 	if err != nil {
 		return diag.FromErr(err)
 	}
 
-	yamlConfig, err := yaml.Marshal(spaceliftStacks)
+	yamlConfig, err := marshalYAMLOutput(spaceliftStacks)
 	if err != nil {
 		return diag.FromErr(err)
 	}

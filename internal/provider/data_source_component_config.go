@@ -7,7 +7,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"gopkg.in/yaml.v3"
 
 	c "github.com/cloudposse/atmos/pkg/convert"
 	p "github.com/cloudposse/atmos/pkg/describe"
@@ -159,6 +158,7 @@ func dataSourceComponentConfigRead(ctx context.Context, d *schema.ResourceData, 
 	}
 
 	atmosMu.Lock()
+	restoreEdition := applyCompatAtmosEdition(atmosCliConfigPath, atmosBasePath)
 	if len(stack) > 0 {
 		result, err = p.ProcessComponentInStack(component, stack, atmosCliConfigPath, atmosBasePath,
 			p.WithProcessTemplates(processTemplates),
@@ -178,6 +178,7 @@ func dataSourceComponentConfigRead(ctx context.Context, d *schema.ResourceData, 
 			p.WithProcessYamlFunctions(processYamlFunctions),
 		)
 	}
+	restoreEdition()
 	atmosMu.Unlock()
 
 	if err != nil && !ignoreErrors {
@@ -188,7 +189,7 @@ func dataSourceComponentConfigRead(ctx context.Context, d *schema.ResourceData, 
 		result = map[string]any{}
 	}
 
-	yamlConfig, err = yaml.Marshal(result)
+	yamlConfig, err = marshalYAMLOutput(result)
 	if err != nil {
 		return diag.FromErr(err)
 	}

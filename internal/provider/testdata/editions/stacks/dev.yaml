@@ -1,0 +1,17 @@
+vars:
+  stage: dev
+
+components:
+  terraform:
+    app:
+      settings:
+        spacelift:
+          workspace_enabled: true
+      vars:
+        # An explicit YAML function tag.
+        tagged_env: !env TEST_PROVIDER_EDITION_VALUE
+        # A quoted YAML function string: evaluated by earlier editions only.
+        quoted_env: "!env TEST_PROVIDER_EDITION_VALUE"
+        # Go templates: processed by default by later editions only (atmos.yaml does not configure templates).
+        stack_template: "{{ .vars.stage }}-app"
+        downstream_template: "{{ .Values.image }}"

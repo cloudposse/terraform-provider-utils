@@ -140,6 +140,7 @@ Use the table below to pin both tools to compatible versions.
 
 | Atmos Version | `cloudposse/utils` 2.x | `cloudposse/utils` 1.x |
 |---|---|---|
+| [v1.235.1](https://github.com/cloudposse/atmos/releases/tag/v1.235.1) | [v2.8.0](https://github.com/cloudposse/terraform-provider-utils/releases/tag/v2.8.0) | — |
 | [v1.227.0](https://github.com/cloudposse/atmos/releases/tag/v1.227.0) | [v2.7.0](https://github.com/cloudposse/terraform-provider-utils/releases/tag/v2.7.0) | — |
 | [v1.220.0](https://github.com/cloudposse/atmos/releases/tag/v1.220.0) | [v2.6.0](https://github.com/cloudposse/terraform-provider-utils/releases/tag/v2.6.0) | — |
 | [v1.211.0](https://github.com/cloudposse/atmos/releases/tag/v1.211.0) | [v2.5.0](https://github.com/cloudposse/terraform-provider-utils/releases/tag/v2.5.0) | [v1.35.0](https://github.com/cloudposse/terraform-provider-utils/releases/tag/v1.35.0) |
@@ -188,6 +189,78 @@ Use the table below to pin both tools to compatible versions.
 | [v1.4.5](https://github.com/cloudposse/atmos/releases/tag/v1.4.5) | — | [v0.17.20](https://github.com/cloudposse/terraform-provider-utils/releases/tag/0.17.20) |
 | [v1.4.2](https://github.com/cloudposse/atmos/releases/tag/v1.4.2) | — | [v0.17.19](https://github.com/cloudposse/terraform-provider-utils/releases/tag/0.17.19) |
 | [v1.4.1](https://github.com/cloudposse/atmos/releases/tag/v1.4.1) | — | [v0.17.18](https://github.com/cloudposse/terraform-provider-utils/releases/tag/0.17.18) |
+
+## Upgrading to `cloudposse/utils` v2.8.0 (Atmos v1.235.1)
+
+Provider v2.8.0 embeds Atmos v1.235.1. Atmos v1.234.0 introduced **editions**: an `edition` date in `atmos.yaml`
+(or the `ATMOS_EDITION` environment variable) selects the defaults that Atmos used on that date. Several defaults
+changed between Atmos v1.227.0 (provider v2.7.0) and v1.235.1.
+
+### Projects without an `edition` keep the previous defaults
+
+To keep existing configurations working, the provider applies edition `2026-08-26` (the defaults of Atmos v1.227.0)
+when a project does not select an edition, that is, when `atmos.yaml` has no `edition` and `ATMOS_EDITION` is not set.
+This applies to `utils_component_config`, `utils_describe_stacks`, `utils_stack_config_yaml` and
+`utils_spacelift_stack_config`, and stays in place for the rest of the 2.x release line.
+
+> **Note:** The Atmos CLI applies the latest defaults to a project without an `edition`. If you upgrade the CLI to
+> v1.235.1 without pinning an edition, the CLI and the provider can process the same stacks differently. Set
+> `edition` in `atmos.yaml` so that both use the same defaults.
+
+### Opting in to the new Atmos defaults
+
+Set `edition` in `atmos.yaml` (or `ATMOS_EDITION` in the environment where Terraform and Atmos run). The environment
+variable takes precedence over `atmos.yaml`.
+
+```yaml
+# atmos.yaml
+edition: "2026-12-06"
+```
+
+The provider then applies the same defaults as the Atmos CLI. Among them:
+
+1. **Go templates are processed when `atmos.yaml` does not configure them** (edition `2026-10-26`). A string such as
+   `"{{ .vars.stage }}-app"` is rendered as `dev-app`. A string meant for another tool, such as a Helm value
+   `"{{ .Values.image }}"`, is rendered as `<no value>`. Set `templates.settings.enabled: false` in `atmos.yaml` to
+   keep templates disabled.
+2. **Quoted YAML function strings are no longer evaluated** (edition `2026-10-20`). Only explicit tags
+   (`key: !env FOO`) are functions. A quoted string such as `key: "!env FOO"` stays the literal string `"!env FOO"`
+   in `utils_describe_stacks` and in `utils_component_config` with `process_yaml_functions = true`.
+
+Run `atmos describe edition` to see every default that your `edition` changes.
+
+### Changes for every project
+
+- **Spacelift dependencies honor `dependencies.components`** (an Atmos bug fix, not tied to an edition). In
+  `utils_spacelift_stack_config`, a component that declares Terraform dependencies in `dependencies.components` now
+  gets `depends-on:` labels for them, and its deprecated `settings.depends_on` is ignored.
+  `settings.spacelift.depends_on` is still added. If a component declares both sections, move every dependency into
+  `dependencies.components`.
+- **New keys in some outputs:** an empty `aws/cloudformation: {}` component type in `utils_stack_config_yaml`, and
+  new Atmos settings in the `atmos_cli_config` section of `utils_component_config`.
+
+Unevaluated YAML functions written with explicit tags (for example `!terraform.output vpc vpc_id` in
+`utils_component_config` with `process_yaml_functions = false`) are returned as plain strings, as before
+(`"!terraform.output vpc vpc_id"`). `utils_deep_merge_yaml` and `utils_deep_merge_json` produce the same output.
+
+### Staying on v2.7.0
+
+To upgrade later, pin the provider and keep your Atmos CLI on v1.227.0 to match:
+
+```hcl
+terraform {
+  required_providers {
+    utils = {
+      source  = "cloudposse/utils"
+      version = "~> 2.7.0"
+    }
+  }
+}
+```
+
+Committing `.terraform.lock.hcl` also prevents an unplanned upgrade, because
+[`terraform-yaml-stack-config`](https://github.com/cloudposse/terraform-yaml-stack-config) v2 accepts any
+`cloudposse/utils` version `>= 2.0.0, < 3.0.0`.
 
 ## Version Compatibility: `terraform-yaml-stack-config` ↔ `cloudposse/utils` Provider
 

@@ -5,7 +5,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"gopkg.in/yaml.v3"
 
 	cfg "github.com/cloudposse/atmos/pkg/config"
 	c "github.com/cloudposse/atmos/pkg/convert"
@@ -154,6 +153,7 @@ func dataSourceDescribeStacksRead(ctx context.Context, d *schema.ResourceData, m
 	result, err = func() (map[string]any, error) {
 		atmosMu.Lock()
 		defer atmosMu.Unlock()
+		defer applyCompatAtmosEdition(atmosCliConfigPath, atmosBasePath)()
 
 		cliConfig, err := cfg.InitCliConfig(info, true)
 		if err != nil {
@@ -190,7 +190,7 @@ func dataSourceDescribeStacksRead(ctx context.Context, d *schema.ResourceData, m
 		result = map[string]any{}
 	}
 
-	yamlConfig, err = yaml.Marshal(result)
+	yamlConfig, err = marshalYAMLOutput(result)
 	if err != nil {
 		return diag.FromErr(err)
 	}
